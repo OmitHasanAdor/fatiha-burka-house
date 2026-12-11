@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import AppToaster from "@/components/AppToaster";
+import Navbar from "@/components/Navbar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,9 +26,11 @@ export default function RootLayout({ children }) {
     >
       <body className="min-h-full flex flex-col">
         <main>
-
+    <Navbar></Navbar>
         {children}
         </main>
+        
+        <AppToaster></AppToaster>
         </body>
     </html>
   );

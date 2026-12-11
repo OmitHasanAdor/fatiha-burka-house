@@ -1,14 +1,4 @@
-import { createAuthClient } from "better-auth/react";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { auth } from "@/lib/auth"; // path to your auth file
+import { toNextJsHandler } from "better-auth/next-js";
 
-export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:3000",
-  plugins: [
-    inferAdditionalFields({
-      user: {
-        role: { type: "string" },
-        phone: { type: "string" },
-      },
-    }),
-  ],
-});
+export const { POST, GET } = toNextJsHandler(auth);
