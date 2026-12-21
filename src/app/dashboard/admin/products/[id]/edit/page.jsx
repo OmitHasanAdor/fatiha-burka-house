@@ -4,19 +4,17 @@ import ProductForm from "../../ProductForm";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 async function getProductById(id) {
-  // List theke match — backend e GET /products/:id na thakle
-  const res = await fetch(`${API_URL}/products?limit=200`, {
+  const res = await fetch(`${API_URL}/products/id/${id}`, {
     cache: "no-store",
   });
   if (!res.ok) return null;
-  const data = await res.json();
-  const list = Array.isArray(data) ? data : data.products || [];
-  return list.find((p) => String(p._id) === String(id)) || null;
+  return res.json();
 }
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const product = await getProductById(id).catch(() => null);
+
   return {
     title: product
       ? `Edit ${product.name} | Admin`
