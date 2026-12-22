@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { FiFacebook, FiInstagram, FiMail, FiPhone } from "react-icons/fi";
+import { FiFacebook, FiInstagram, FiMail, FiPhone, FiMapPin } from "react-icons/fi";
+import { FaWhatsapp } from "react-icons/fa";
 
 export default function Footer() {
-  const year = new Date().getFullYear();
+  const year = 2026;
 
   return (
     <footer className="border-t border-[#1E2A44] bg-[#0B1A2E]">
@@ -21,6 +22,9 @@ export default function Footer() {
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#F5F0E6]/50">
               Grace in every fold — premium modest fashion crafted for elegance
               and comfort.
+            </p>
+            <p className="mt-3 text-xs text-[#F5F0E6]/40">
+              Proprietor: Md. Shakil Hossain
             </p>
           </div>
 
@@ -88,26 +92,44 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact */}
+          {/* Contact — from business card */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9B896]">
               Contact
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-[#F5F0E6]/65">
-              <li className="flex items-center gap-2">
-                <FiPhone className="h-4 w-4 text-[#C9B896]" />
-                <a href="tel:+8801XXXXXXXXX" className="hover:text-[#C9B896]">
-                  01XXXXXXXXX
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <FiMail className="h-4 w-4 text-[#C9B896]" />
+              <li className="flex items-start gap-2">
+                <FaWhatsapp className="mt-0.5 h-4 w-4 shrink-0 text-[#C9B896]" />
                 <a
-                  href="mailto:hello@fatihaburkahouse.com"
+                  href="https://wa.me/8801963643053"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-[#C9B896]"
                 >
-                  hello@fatihaburkahouse.com
+                  +88 01963-643053
                 </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <FiPhone className="mt-0.5 h-4 w-4 shrink-0 text-[#C9B896]" />
+                <a href="tel:+8801627260060" className="hover:text-[#C9B896]">
+                  +88 01627-260060
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <FiMail className="mt-0.5 h-4 w-4 shrink-0 text-[#C9B896]" />
+                <a
+                  href="mailto:fatiha.burka.house@gmail.com"
+                  className="break-all hover:text-[#C9B896]"
+                >
+                  fatiha.burka.house@gmail.com
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <FiMapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C9B896]" />
+                <span className="leading-relaxed">
+                  Shop No. 12, Hazi Abdur Rahman Super Market,
+                  Signboard, National University, Gazipur
+                </span>
               </li>
             </ul>
             <div className="mt-4 flex gap-3">
@@ -124,6 +146,15 @@ export default function Footer() {
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[#1E2A44] text-[#F5F0E6]/60 hover:border-[#C9B896]/40 hover:text-[#C9B896]"
               >
                 <FiInstagram className="h-4 w-4" />
+              </a>
+              <a
+                href="https://wa.me/8801963643053"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#1E2A44] text-[#F5F0E6]/60 hover:border-[#C9B896]/40 hover:text-[#C9B896]"
+              >
+                <FaWhatsapp className="h-4 w-4" />
               </a>
             </div>
           </div>

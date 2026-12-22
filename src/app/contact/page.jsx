@@ -3,7 +3,7 @@ import ContactClient from "./ContactClient";
 export const metadata = {
   title: "Contact | Fatiha Burka House",
   description:
-    "Get in touch with Fatiha Burka House — questions about orders, sizing, or our collection.",
+    "Contact Fatiha Burka House — Shop No. 12, Hazi Abdur Rahman Super Market, Signboard, Gazipur. WhatsApp +88 01963-643053.",
 };
 
 export default function ContactPage() {

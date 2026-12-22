@@ -5,9 +5,9 @@ import { getProducts } from "@/lib/api";
 export default async function FeaturedProducts() {
   let products = [];
   try {
-    products = await getProducts({ featured: true, limit: 8 });
+    products = await getProducts({ featured: true, limit: 4 });
     if (!products.length) {
-      products = await getProducts({ limit: 8 });
+      products = await getProducts({ limit: 4 });
     }
   } catch {
     products = [];

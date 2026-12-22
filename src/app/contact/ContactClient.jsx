@@ -10,7 +10,17 @@ import {
   FiSend,
   FiClock,
   FiMessageCircle,
+  FiUser,
 } from "react-icons/fi";
+import { FaWhatsapp } from "react-icons/fa";
+
+const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP || "8801963643053";
+const PHONE_DISPLAY = "+88 01627-260060";
+const PHONE_TEL = "+8801627260060";
+const WHATSAPP_DISPLAY = "+88 01963-643053";
+const EMAIL = "fatiha.burka.house@gmail.com";
+const ADDRESS =
+  "Shop No. 12, Hazi Abdur Rahman Super Market, Signboard, National University, Gazipur";
 
 export default function ContactClient() {
   const [loading, setLoading] = useState(false);
@@ -42,10 +52,6 @@ export default function ContactClient() {
     setLoading(true);
 
     try {
-      // Optional: POST to your API later, e.g. /contact
-      // await fetch(`${process.env.NEXT_PUBLIC_API_URL}/contact`, { ... })
-
-      // For now: open WhatsApp / mailto fallback
       const text = [
         `Name: ${form.name}`,
         form.phone ? `Phone: ${form.phone}` : "",
@@ -57,9 +63,7 @@ export default function ContactClient() {
         .filter(Boolean)
         .join("\n");
 
-      const waNumber = process.env.NEXT_PUBLIC_WHATSAPP || "8801XXXXXXXXX";
-      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
-
+      const waUrl = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
       toast.success("Opening WhatsApp…");
       setForm({ name: "", email: "", phone: "", subject: "", message: "" });
@@ -77,7 +81,6 @@ export default function ContactClient() {
   return (
     <div className="min-h-screen bg-[#0A1628] pb-16">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="max-w-xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9B896]">
             Get in touch
@@ -86,26 +89,59 @@ export default function ContactClient() {
             Contact us
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#F5F0E6]/55">
-            Questions about sizing, orders, or our collection? Send a message —
+            Questions about sizing, orders, or our collection? Message us —
             we usually reply within a few hours.
           </p>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-5">
-          {/* Info cards */}
+          {/* Info */}
           <div className="space-y-4 lg:col-span-2">
+            <div className="rounded-2xl border border-[#1E2A44] bg-[#0B1A2E] p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9B896]/10 text-[#C9B896]">
+                  <FiUser className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-[#F5F0E6]">
+                    Md. Shakil Hossain
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#F5F0E6]/50">Proprietor</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#1E2A44] bg-[#0B1A2E] p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9B896]/10 text-[#C9B896]">
+                  <FaWhatsapp className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-[#F5F0E6]">WhatsApp</p>
+                  <a
+                    href={`https://wa.me/${WHATSAPP}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 block text-sm text-[#F5F0E6]/60 hover:text-[#C9B896]"
+                  >
+                    {WHATSAPP_DISPLAY}
+                  </a>
+                </div>
+              </div>
+            </div>
+
             <div className="rounded-2xl border border-[#1E2A44] bg-[#0B1A2E] p-5">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9B896]/10 text-[#C9B896]">
                   <FiPhone className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-[#F5F0E6]">Phone / WhatsApp</p>
+                  <p className="text-sm font-medium text-[#F5F0E6]">Phone</p>
                   <a
-                    href="tel:+8801XXXXXXXXX"
+                    href={`tel:${PHONE_TEL}`}
                     className="mt-1 block text-sm text-[#F5F0E6]/60 hover:text-[#C9B896]"
                   >
-                    01XXXXXXXXX
+                    {PHONE_DISPLAY}
                   </a>
                 </div>
               </div>
@@ -119,10 +155,10 @@ export default function ContactClient() {
                 <div>
                   <p className="text-sm font-medium text-[#F5F0E6]">Email</p>
                   <a
-                    href="mailto:hello@fatihaburkahouse.com"
-                    className="mt-1 block text-sm text-[#F5F0E6]/60 hover:text-[#C9B896]"
+                    href={`mailto:${EMAIL}`}
+                    className="mt-1 block break-all text-sm text-[#F5F0E6]/60 hover:text-[#C9B896]"
                   >
-                    hello@fatihaburkahouse.com
+                    {EMAIL}
                   </a>
                 </div>
               </div>
@@ -134,9 +170,9 @@ export default function ContactClient() {
                   <FiMapPin className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-[#F5F0E6]">Location</p>
-                  <p className="mt-1 text-sm text-[#F5F0E6]/60">
-                    Dhaka, Bangladesh
+                  <p className="text-sm font-medium text-[#F5F0E6]">Shop address</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#F5F0E6]/60">
+                    {ADDRESS}
                   </p>
                 </div>
               </div>
@@ -178,7 +214,7 @@ export default function ContactClient() {
           >
             <h2 className="text-lg font-medium text-[#F5F0E6]">Send a message</h2>
             <p className="mt-1 text-sm text-[#F5F0E6]/50">
-              Form opens WhatsApp with your message pre-filled.
+              Opens WhatsApp with your message ready to send.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
