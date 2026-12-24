@@ -3,6 +3,7 @@ import "./globals.css";
 import AppToaster from "@/components/AppToaster";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Suspense } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,18 +22,15 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-    <Navbar></Navbar>
-        <main>
-        {children}
-        </main>
-     <Footer></Footer>   
-        <AppToaster></AppToaster>
-        </body>
+    <html lang="en">
+      <body className="min-h-screen bg-[#0A1628] text-[#F5F0E6] antialiased">
+        <Suspense fallback={null}>
+          <Navbar />
+        </Suspense>
+        <main className="min-h-[70vh]">{children}</main>
+        <Footer />
+        <AppToaster />
+      </body>
     </html>
   );
 }

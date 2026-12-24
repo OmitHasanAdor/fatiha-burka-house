@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import ProductForm from "../../ProductForm";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -11,18 +13,11 @@ async function getProductById(id) {
   return res.json();
 }
 
-export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const product = await getProductById(id).catch(() => null);
-  return {
-    title: product ? `Edit ${product.name} | Admin` : "Edit product | Admin",
-  };
-}
+async function EditProductInner({ id }) {
+  // cacheComponents: mark this render as request-time
+  await connection();
 
-export default async function EditProductPage({ params }) {
-  const { id } = await params;
   const product = await getProductById(id).catch(() => null);
-
   if (!product) notFound();
 
   return (
@@ -38,5 +33,37 @@ export default async function EditProductPage({ params }) {
       </div>
       <ProductForm mode="edit" product={product} />
     </div>
+  );
+}
+
+function EditFallback() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#C9B896]/30 border-t-[#C9B896]" />
+    </div>
+  );
+}
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  try {
+    const product = await getProductById(id);
+    return {
+      title: product
+        ? `Edit ${product.name} | Admin`
+        : "Edit product | Admin",
+    };
+  } catch {
+    return { title: "Edit product | Admin" };
+  }
+}
+
+export default async function EditProductPage({ params }) {
+  const { id } = await params;
+
+  return (
+    <Suspense fallback={<EditFallback />}>
+      <EditProductInner id={id} />
+    </Suspense>
   );
 }
