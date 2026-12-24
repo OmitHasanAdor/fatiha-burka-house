@@ -11,11 +11,14 @@ export default function NewProductPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9B896]">
           Catalog
         </p>
-        <h1 className="mt-1 font-serif text-2xl text-[#F5F0E6]">Add product</h1>
+        <h1 className="mt-1 font-serif text-2xl text-[#F5F0E6]">
+          Add product
+        </h1>
+        <p className="mt-1 text-sm text-[#F5F0E6]/50">
+          Matches storefront details: length sizes + front / side / back images.
+        </p>
       </div>
       <ProductForm mode="create" />
     </div>
   );
 }
-
-

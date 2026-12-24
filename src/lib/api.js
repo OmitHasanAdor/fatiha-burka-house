@@ -80,15 +80,14 @@ export async function getProductBySlug(slug) {
 export async function createProduct(body) {
   return request("/products", {
     method: "POST",
-    headers: adminHeaders(),
     body: JSON.stringify(body),
   });
 }
 
 export async function updateProduct(id, body) {
-  return request(`/products/${id}`, {
+  return request(`/products/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    headers: adminHeaders(),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }

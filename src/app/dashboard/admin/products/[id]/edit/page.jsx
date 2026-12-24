@@ -14,11 +14,8 @@ async function getProductById(id) {
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const product = await getProductById(id).catch(() => null);
-
   return {
-    title: product
-      ? `Edit ${product.name} | Admin`
-      : "Edit product | Admin",
+    title: product ? `Edit ${product.name} | Admin` : "Edit product | Admin",
   };
 }
 
@@ -39,7 +36,6 @@ export default async function EditProductPage({ params }) {
         </h1>
         <p className="mt-1 text-sm text-[#F5F0E6]/50">{product.name}</p>
       </div>
-
       <ProductForm mode="edit" product={product} />
     </div>
   );

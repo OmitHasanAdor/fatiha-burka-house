@@ -19,10 +19,8 @@ import {
   FiTruck,
 } from "react-icons/fi";
 
-const DELIVERY = {
-  dhaka: 80,
-  outside: 150,
-};
+const DELIVERY = { dhaka: 80, outside: 150 };
+const ANGLE_ORDER = ["front", "side", "back"];
 
 function getPricing(product) {
   const p = product.pricing || {};
@@ -32,31 +30,56 @@ function getPricing(product) {
   return { regular, discount, base };
 }
 
-function getColorImages(product, colorCode) {
-  if (Array.isArray(product.colors) && product.colors.length) {
-    const c =
-      product.colors.find((x) => x.code === colorCode) || product.colors[0];
-    return (c?.images || [])
-      .map((im) =>
-        typeof im === "string" ? { url: im, angle: "", alt: "" } : im
-      )
-      .filter((im) => im?.url);
-  }
-  return [];
+/** Single product views only — no color switching */
+function getProductImages(product) {
+  const color =
+    Array.isArray(product.colors) && product.colors.length
+      ? product.colors[0]
+      : null;
+
+  const raw = color?.images || product.images || [];
+
+  const list = (Array.isArray(raw) ? raw : [])
+    .map((im) =>
+      typeof im === "string"
+        ? { url: im, angle: "", alt: "" }
+        : {
+            url: im.url,
+            angle: (im.angle || "").toLowerCase(),
+            alt: im.alt || "",
+          }
+    )
+    .filter((im) => im?.url);
+
+  return list.sort((a, b) => {
+    const ai = ANGLE_ORDER.indexOf(a.angle);
+    const bi = ANGLE_ORDER.indexOf(b.angle);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
 }
 
-function getColorStock(colorObj, lengthLabel) {
-  if (!colorObj) return 0;
-  // inventory has length + bodySize — body skip, so sum by length or use color.stock
-  if (Array.isArray(colorObj.inventory) && colorObj.inventory.length && lengthLabel) {
-    const rows = colorObj.inventory.filter(
-      (r) => String(r.length) === String(lengthLabel)
-    );
-    if (rows.length) {
-      return rows.reduce((sum, r) => sum + (Number(r.stock) || 0), 0);
+function getStock(product, lengthLabel) {
+  const color =
+    Array.isArray(product.colors) && product.colors.length
+      ? product.colors[0]
+      : null;
+
+  if (color) {
+    if (
+      Array.isArray(color.inventory) &&
+      color.inventory.length &&
+      lengthLabel
+    ) {
+      const rows = color.inventory.filter(
+        (r) => String(r.length) === String(lengthLabel)
+      );
+      if (rows.length) {
+        return rows.reduce((sum, r) => sum + (Number(r.stock) || 0), 0);
+      }
     }
+    return Number(color.stock ?? 0);
   }
-  return Number(colorObj.stock ?? 0);
+  return Number(product.stock) || 0;
 }
 
 function readWish(slug) {
@@ -71,13 +94,12 @@ function readWish(slug) {
 
 export default function ProductDetailsClient({ product }) {
   const router = useRouter();
-
-  const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
   const lengthSizes = product.lengthSizes || [];
+  const defaultColor =
+    Array.isArray(product.colors) && product.colors.length
+      ? product.colors[0]
+      : null;
 
-  const [colorCode, setColorCode] = useState(
-    hasColors ? product.colors[0].code : ""
-  );
   const [activeImg, setActiveImg] = useState(0);
   const [lengthIdx, setLengthIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -92,38 +114,25 @@ export default function ProductDetailsClient({ product }) {
   const hasDiscount = discount > 0 && discount < regular;
   const displayPrice = base;
 
-  const images = useMemo(
-    () => getColorImages(product, colorCode),
-    [product, colorCode]
-  );
-  const colorObj = hasColors
-    ? product.colors.find((c) => c.code === colorCode) || product.colors[0]
-    : null;
+  const images = useMemo(() => getProductImages(product), [product]);
 
   const selectedLength = lengthSizes[lengthIdx] || lengthSizes[0];
   const lengthLabel = selectedLength?.label || selectedLength?.length || "";
-
-  const stock = hasColors
-    ? getColorStock(colorObj, lengthLabel)
-    : Number(product.stock) || 0;
+  const stock = getStock(product, lengthLabel);
   const outOfStock = stock <= 0;
 
   const mainSrc = images[activeImg]?.url || images[0]?.url;
   const mainAlt = images[activeImg]?.alt || product.name;
-
-  const onColorChange = (code) => {
-    setColorCode(code);
-    setActiveImg(0);
-  };
+  const mainAngle = images[activeImg]?.angle || "";
 
   const buildCartItem = () => ({
-    id: `${product.slug}-${colorCode}-${lengthLabel}`,
+    id: `${product.slug}-${defaultColor?.code || "default"}-${lengthLabel}`,
     slug: product.slug,
     name: product.name,
     productCode: product.productCode,
     image: mainSrc || "",
-    color: colorCode,
-    colorName: colorObj?.name || colorCode,
+    color: defaultColor?.code || "",
+    colorName: defaultColor?.name || "",
     length: lengthLabel,
     qty,
     unitPrice: displayPrice,
@@ -196,7 +205,6 @@ export default function ProductDetailsClient({ product }) {
   return (
     <div className="min-h-screen bg-[#0A1628] pb-12">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-        {/* Breadcrumb */}
         <nav className="mb-6 text-xs text-[#F5F0E6]/50">
           <Link href="/" className="hover:text-[#C9B896]">
             Home
@@ -231,7 +239,7 @@ export default function ProductDetailsClient({ product }) {
 
               {outOfStock && (
                 <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/40">
-                  <span className="rounded-full bg-[#0A1628] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#F5F0E6] border border-[#1E2A44]">
+                  <span className="rounded-full border border-[#1E2A44] bg-[#0A1628] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#F5F0E6]">
                     Out of Stock
                   </span>
                 </span>
@@ -242,7 +250,7 @@ export default function ProductDetailsClient({ product }) {
                   <button
                     type="button"
                     onClick={prevImg}
-                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-[#0A1628]/80 p-2 text-[#F5F0E6] border border-[#1E2A44]"
+                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[#1E2A44] bg-[#0A1628]/80 p-2 text-[#F5F0E6]"
                     aria-label="Previous"
                   >
                     <FiChevronLeft className="h-5 w-5" />
@@ -250,7 +258,7 @@ export default function ProductDetailsClient({ product }) {
                   <button
                     type="button"
                     onClick={nextImg}
-                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-[#0A1628]/80 p-2 text-[#F5F0E6] border border-[#1E2A44]"
+                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[#1E2A44] bg-[#0A1628]/80 p-2 text-[#F5F0E6]"
                     aria-label="Next"
                   >
                     <FiChevronRight className="h-5 w-5" />
@@ -261,9 +269,7 @@ export default function ProductDetailsClient({ product }) {
               {images.length > 0 && (
                 <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] capitalize text-white">
                   {activeImg + 1}/{images.length}
-                  {images[activeImg]?.angle
-                    ? ` · ${images[activeImg].angle}`
-                    : ""}
+                  {mainAngle ? ` · ${mainAngle}` : ""}
                 </p>
               )}
             </div>
@@ -275,6 +281,7 @@ export default function ProductDetailsClient({ product }) {
                     key={`${im.url}-${i}`}
                     type="button"
                     onClick={() => setActiveImg(i)}
+                    title={im.angle || `View ${i + 1}`}
                     className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
                       i === activeImg
                         ? "border-[#C9B896]"
@@ -283,7 +290,7 @@ export default function ProductDetailsClient({ product }) {
                   >
                     <Image
                       src={im.url}
-                      alt=""
+                      alt={im.angle || ""}
                       fill
                       className="object-cover"
                       sizes="56px"
@@ -310,6 +317,13 @@ export default function ProductDetailsClient({ product }) {
               {product.name}
             </h1>
 
+            {defaultColor?.name && (
+              <p className="mt-1 text-sm text-[#F5F0E6]/55">
+                Color:{" "}
+                <span className="text-[#F5F0E6]">{defaultColor.name}</span>
+              </p>
+            )}
+
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <span className="text-2xl font-semibold text-[#C9B896]">
                 ৳{displayPrice.toLocaleString()}
@@ -326,78 +340,28 @@ export default function ProductDetailsClient({ product }) {
                 outOfStock ? "text-red-400" : "text-emerald-400/90"
               }`}
             >
-              {outOfStock
-                ? "Out of stock for this size/color"
-                : `${stock} in stock`}
+              {outOfStock ? "Out of stock" : `${stock} in stock`}
             </p>
 
-            {/* Delivery */}
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#1E2A44] bg-[#0B1A2E] px-3 py-2.5 text-xs text-[#F5F0E6]/70">
               <FiTruck className="mt-0.5 h-4 w-4 shrink-0 text-[#C9B896]" />
               <div>
                 <p>
-                  <span className="font-medium text-[#F5F0E6]">Inside Dhaka:</span>{" "}
+                  <span className="font-medium text-[#F5F0E6]">
+                    Inside Dhaka:
+                  </span>{" "}
                   ৳{DELIVERY.dhaka}
                 </p>
                 <p className="mt-0.5">
-                  <span className="font-medium text-[#F5F0E6]">Outside Dhaka:</span>{" "}
+                  <span className="font-medium text-[#F5F0E6]">
+                    Outside Dhaka:
+                  </span>{" "}
                   ৳{DELIVERY.outside}
                 </p>
               </div>
             </div>
 
-            {/* Color */}
-            {hasColors && (
-              <div className="mt-6">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#F5F0E6]/50">
-                  Color:{" "}
-                  <span className="font-semibold normal-case text-[#F5F0E6]">
-                    {colorObj?.name || colorCode}
-                  </span>
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  {product.colors.map((c) => {
-                    const thumb =
-                      c.images?.find((im) => im.angle === "front")?.url ||
-                      c.images?.[0]?.url ||
-                      "";
-                    const active = colorCode === c.code;
-
-                    return (
-                      <button
-                        key={c.code}
-                        type="button"
-                        title={c.name}
-                        onClick={() => onColorChange(c.code)}
-                        className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-24 sm:w-20 ${
-                          active
-                            ? "border-[#C9B896] ring-2 ring-[#C9B896]/25"
-                            : "border-[#1E2A44] opacity-85 hover:border-[#C9B896]/50"
-                        }`}
-                      >
-                        {thumb ? (
-                          <Image
-                            src={thumb}
-                            alt={c.name}
-                            fill
-                            className="object-cover object-top"
-                            sizes="80px"
-                            unoptimized
-                          />
-                        ) : (
-                          <span
-                            className="absolute inset-0"
-                            style={{ backgroundColor: c.hex || "#333" }}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Length only (body size skipped) */}
+            {/* Length only */}
             {lengthSizes.length > 0 && (
               <div className="mt-6">
                 <div className="flex items-center justify-between gap-2">
@@ -437,7 +401,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Qty */}
             <div className="mt-5 flex items-center gap-3">
               <span className="text-xs font-semibold uppercase text-[#F5F0E6]/50">
                 Qty
@@ -465,7 +428,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             </div>
 
-            {/* CTAs */}
             <div className="mt-6 flex flex-row gap-2">
               <motion.button
                 whileTap={{ scale: 0.98 }}
@@ -499,7 +461,9 @@ export default function ProductDetailsClient({ product }) {
                 }`}
                 aria-label="Wishlist"
               >
-                <FiHeart className={`h-5 w-5 ${wished ? "fill-current" : ""}`} />
+                <FiHeart
+                  className={`h-5 w-5 ${wished ? "fill-current" : ""}`}
+                />
               </button>
             </div>
 
@@ -526,7 +490,6 @@ export default function ProductDetailsClient({ product }) {
         </div>
       </div>
 
-      {/* Size guide modal — length only */}
       <AnimatePresence>
         {guideOpen && product.sizeGuide && (
           <motion.div
