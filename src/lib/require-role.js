@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/app/lib/auth"; // ← tomader project e auth.js jei path e ase, seta use koro
+import { auth } from "@/lib/auth"; // ← tomader project e auth.js jei path e ase, seta use koro
 
 /**
  * Role guard — Fatiha Burka House Admin

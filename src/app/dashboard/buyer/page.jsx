@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { auth } from "@/app/lib/auth"; // tomar auth path
+import { auth } from "@/lib/auth"; // tomar auth path
 import BuyerHomeClient from "./BuyerHomeClient";
 import { getOrders } from "@/lib/api";
 
