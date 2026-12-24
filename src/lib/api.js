@@ -112,18 +112,15 @@ export async function createOrder(payload) {
 }
 
 /** Admin list: { status, phone, page, limit } */
-export async function getOrders(query = {}) {
-  const params = new URLSearchParams();
-  Object.entries(query).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      params.set(key, String(value));
-    }
-  });
-  const qs = params.toString();
-  return request(`/orders${qs ? `?${qs}` : ""}`, {
-    headers: adminHeaders(),
-    cache: "no-store",
-  });
+export async function getOrders(params = {}) {
+  const q = new URLSearchParams();
+  if (params.status) q.set("status", params.status);
+  if (params.email) q.set("email", params.email);
+  if (params.limit) q.set("limit", String(params.limit));
+  if (params.page) q.set("page", String(params.page));
+
+  const qs = q.toString();
+  return request(`/orders${qs ? `?${qs}` : ""}`, { cache: "no-store" });
 }
 
 export async function getOrderById(orderId) {

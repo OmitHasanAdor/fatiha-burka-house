@@ -14,10 +14,9 @@ import {
   FiLogOut,
   FiLayout,
 } from "react-icons/fi";
-import { authClient } from "@/lib/auth-client"; // path adjust koro
+import { authClient } from "@/lib/auth-client";
 
-// Cart / Wishlist count — localStorage theke (guest friendly)
-function useLocalCount(key) {
+function useLocalCount(key, mode = "length") {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -25,11 +24,20 @@ function useLocalCount(key) {
       try {
         const raw = localStorage.getItem(key);
         const list = raw ? JSON.parse(raw) : [];
-        setCount(Array.isArray(list) ? list.length : 0);
+        if (!Array.isArray(list)) {
+          setCount(0);
+          return;
+        }
+        if (mode === "qty") {
+          setCount(list.reduce((s, i) => s + (Number(i.qty) || 1), 0));
+        } else {
+          setCount(list.length);
+        }
       } catch {
         setCount(0);
       }
     };
+
     read();
     window.addEventListener("storage", read);
     window.addEventListener("fatiha-cart-updated", read);
@@ -39,7 +47,7 @@ function useLocalCount(key) {
       window.removeEventListener("fatiha-cart-updated", read);
       window.removeEventListener("fatiha-wishlist-updated", read);
     };
-  }, [key]);
+  }, [key, mode]);
 
   return count;
 }
@@ -62,14 +70,16 @@ export default function Navbar() {
   const inputRef = useRef(null);
   const accountRef = useRef(null);
 
-  const cartCount = useLocalCount("fatiha-cart");
-  const wishCount = useLocalCount("fatiha-wishlist");
+  const cartCount = useLocalCount("fatiha-cart", "qty");
+  const wishCount = useLocalCount("fatiha-wishlist", "length");
 
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const role = user?.role || "buyer";
   const isAdmin = role === "admin";
   const isLoggedIn = Boolean(user);
+
+  const accountHref = isAdmin ? "/dashboard/admin" : "/dashboard/buyer";
 
   useEffect(() => setMounted(true), []);
 
@@ -95,6 +105,11 @@ export default function Navbar() {
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
+
+  // Admin / buyer dashboard e store navbar hide
+  if (pathname?.startsWith("/dashboard")) {
+    return null;
+  }
 
   const isActive = (href) => {
     if (href === "/") return pathname === "/";
@@ -131,17 +146,17 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#1E2A44] bg-[#0A1628]/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-        {/* Logo text (logo image hole replace koro) */}
-        <Link href="/" className="shrink-0 group">
-          <span className="font-serif text-xl sm:text-2xl tracking-wider text-[#F5F0E6] group-hover:text-white transition">
+        {/* Logo */}
+        <Link href="/" className="group shrink-0">
+          <span className="font-serif text-xl tracking-wider text-[#F5F0E6] transition group-hover:text-white sm:text-2xl">
             FATIHA
           </span>
-          <span className="hidden sm:block text-[9px] tracking-[0.25em] text-[#C9B896] uppercase -mt-0.5">
+          <span className="-mt-0.5 hidden text-[9px] tracking-[0.25em] text-[#C9B896] uppercase sm:block">
             Burka House
           </span>
         </Link>
 
-        {/* Desktop nav — no categories */}
+        {/* Desktop nav */}
         <nav className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => {
             const active = isActive(link.href);
@@ -170,7 +185,6 @@ export default function Navbar() {
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {/* Search */}
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
@@ -184,7 +198,6 @@ export default function Navbar() {
             )}
           </button>
 
-          {/* Wishlist */}
           <Link
             href="/wishlist"
             className={`relative ${iconBtn(pathname === "/wishlist")}`}
@@ -196,13 +209,12 @@ export default function Navbar() {
               }`}
             />
             {mounted && wishCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C9B896] px-1 text-[9px] font-bold text-[#0A1628]">
+              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C9B896] px-1 text-[9px] font-bold text-[#0A1628]">
                 {wishCount}
               </span>
             )}
           </Link>
 
-          {/* Cart */}
           <Link
             href="/cart"
             className={`relative ${iconBtn(pathname === "/cart")}`}
@@ -210,13 +222,13 @@ export default function Navbar() {
           >
             <FiShoppingBag className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
             {mounted && cartCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C9B896] px-1 text-[9px] font-bold text-[#0A1628]">
+              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C9B896] px-1 text-[9px] font-bold text-[#0A1628]">
                 {cartCount}
               </span>
             )}
           </Link>
 
-          {/* Account */}
+          {/* Account — desktop */}
           <div className="relative hidden sm:block" ref={accountRef}>
             {!mounted || isPending ? (
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#C9B896]/50">
@@ -244,16 +256,14 @@ export default function Navbar() {
                         {user?.email || user?.name}
                       </p>
 
-                      {isAdmin && (
-                        <Link
-                          href="/dashboard/admin"
-                          onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#F5F0E6] hover:bg-[#132038]"
-                        >
-                          <FiLayout className="h-4 w-4 text-[#C9B896]" />
-                          Dashboard
-                        </Link>
-                      )}
+                      <Link
+                        href={accountHref}
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#F5F0E6] hover:bg-[#132038]"
+                      >
+                        <FiLayout className="h-4 w-4 text-[#C9B896]" />
+                        {isAdmin ? "Admin dashboard" : "My account"}
+                      </Link>
 
                       <button
                         type="button"
@@ -268,13 +278,16 @@ export default function Navbar() {
                 </AnimatePresence>
               </>
             ) : (
-              <Link href="/signin" className={iconBtn(false)} aria-label="Sign in">
+              <Link
+                href="/signin"
+                className={iconBtn(false)}
+                aria-label="Sign in"
+              >
                 <FiUser className="h-5 w-5" />
               </Link>
             )}
           </div>
 
-          {/* Mobile menu button */}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -310,11 +323,11 @@ export default function Navbar() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search burka, abaya..."
-                className="flex-1 bg-transparent text-sm text-[#F5F0E6] placeholder:text-[#F5F0E6]/40 outline-none"
+                className="flex-1 bg-transparent text-sm text-[#F5F0E6] outline-none placeholder:text-[#F5F0E6]/40"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#C9B896] px-4 py-1.5 text-sm font-medium text-[#0A1628] hover:bg-[#d4c4a8] transition"
+                className="rounded-lg bg-[#C9B896] px-4 py-1.5 text-sm font-medium text-[#0A1628] transition hover:bg-[#d4c4a8]"
               >
                 Search
               </button>
@@ -330,9 +343,9 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="lg:hidden border-t border-[#1E2A44] bg-[#0B1A2E]"
+            className="border-t border-[#1E2A44] bg-[#0B1A2E] lg:hidden"
           >
-            <nav className="flex flex-col px-4 py-3 space-y-1">
+            <nav className="flex flex-col space-y-1 px-4 py-3">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -352,16 +365,14 @@ export default function Navbar() {
 
               {isLoggedIn ? (
                 <>
-                  {isAdmin && (
-                    <Link
-                      href="/dashboard/admin"
-                      onClick={() => setOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-[#F5F0E6] hover:bg-[#132038]"
-                    >
-                      <FiLayout className="h-4 w-4 text-[#C9B896]" />
-                      Dashboard
-                    </Link>
-                  )}
+                  <Link
+                    href={accountHref}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-[#F5F0E6] hover:bg-[#132038]"
+                  >
+                    <FiLayout className="h-4 w-4 text-[#C9B896]" />
+                    {isAdmin ? "Admin dashboard" : "My account"}
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {
