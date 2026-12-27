@@ -1,24 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard,
   Package,
+  PlusCircle,
   ShoppingBag,
   Users,
   LogOut,
   Menu,
   X,
-  Settings,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client"; // path adjust koro
-import { useRouter } from "next/navigation";
 
 const navItems = [
   { href: "/dashboard/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/admin/products", label: "Products", icon: Package },
+  { href: "/dashboard/admin/products/new", label: "Add Product", icon: PlusCircle },
   { href: "/dashboard/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/dashboard/admin/customers", label: "Customers", icon: Users },
 ];
@@ -88,6 +88,7 @@ export default function DashboardLayout({ children, role, userName, userEmail })
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard/admin" &&
+                  item.href !== "/dashboard/admin/products" &&
                   pathname.startsWith(item.href));
 
               const Icon = item.icon;
