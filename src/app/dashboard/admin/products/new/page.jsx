@@ -15,9 +15,11 @@ export default function NewProductPage() {
           Add product
         </h1>
         <p className="mt-1 text-sm text-[#F5F0E6]/50">
-          Matches storefront details: length sizes + front / side / back images.
+          Upload front / side / back from your gallery (Cloudinary) or paste
+          image URLs.
         </p>
       </div>
+
       <ProductForm mode="create" />
     </div>
   );

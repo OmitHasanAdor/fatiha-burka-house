@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { FiUpload, FiLoader } from "react-icons/fi";
 import { createProduct, updateProduct } from "@/lib/api";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 function slugify(text) {
   return String(text)
@@ -13,13 +16,6 @@ function slugify(text) {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 }
-
-const DEFAULT_LENGTHS = [
-  { label: "M", length: 54, unit: "inch" },
-  { label: "L", length: 56, unit: "inch" },
-  { label: "XL", length: 58, unit: "inch" },
-  { label: "XXL", length: 60, unit: "inch" },
-];
 
 function fromProduct(product) {
   const color = product?.colors?.[0] || {};
@@ -80,10 +76,7 @@ function buildPayload(form) {
   }
 
   const colorName = form.colorName.trim() || "Default";
-  const colorCode =
-    form.colorCode.trim() ||
-    slugify(colorName) ||
-    "default";
+  const colorCode = form.colorCode.trim() || slugify(colorName) || "default";
 
   const lengthSizes = [
     { label: "M", length: Number(form.lengthM) || 54, unit: "inch" },
@@ -135,11 +128,93 @@ const input =
   "w-full rounded-xl border border-[#1E2A44] bg-[#0A1628] px-4 py-2.5 text-sm text-[#F5F0E6] outline-none placeholder:text-[#F5F0E6]/30 focus:border-[#C9B896]/50";
 const label = "mb-1.5 block text-xs font-medium text-[#F5F0E6]/60";
 const section =
-  "rounded-2xl border border-[#1E2A44] bg-[#0B1A2E] p-5 space-y-4";
+  "space-y-4 rounded-2xl border border-[#1E2A44] bg-[#0B1A2E] p-5";
+
+function ImageField({ labelText, field, form, setForm, uploading, setUploading }) {
+  const url = form[field];
+  const busy = uploading === field;
+
+  const onFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Only image files");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("Max 8MB");
+      return;
+    }
+
+    setUploading(field);
+    try {
+      const secureUrl = await uploadToCloudinary(file);
+      setForm((prev) => ({ ...prev, [field]: secureUrl }));
+      toast.success("Image uploaded");
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || "Upload failed");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  return (
+    <div>
+      <label className={label}>{labelText}</label>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-[#1E2A44] bg-[#132038]">
+          {url ? (
+            <Image
+              src={url}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="96px"
+              unoptimized
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[10px] text-[#F5F0E6]/30">
+              No image
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#C9B896]/40 bg-[#C9B896]/10 px-3 py-2 text-xs font-medium text-[#C9B896] hover:bg-[#C9B896]/20">
+            {busy ? (
+              <FiLoader className="h-4 w-4 animate-spin" />
+            ) : (
+              <FiUpload className="h-4 w-4" />
+            )}
+            {busy ? "Uploading…" : "Upload from device"}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={!!uploading}
+              onChange={onFile}
+            />
+          </label>
+          <input
+            value={url}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, [field]: e.target.value }))
+            }
+            className={input}
+            placeholder="Or paste image URL"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ProductForm({ mode = "create", product = null }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(null);
   const [form, setForm] = useState(() => fromProduct(product));
 
   const onChange = (e) => {
@@ -149,12 +224,9 @@ export default function ProductForm({ mode = "create", product = null }) {
         ...prev,
         [name]: type === "checkbox" ? checked : value,
       };
-      if (name === "name" && mode === "create") {
-        next.slug = slugify(value);
-      }
-      if (name === "colorName" && mode === "create") {
+      if (name === "name" && mode === "create") next.slug = slugify(value);
+      if (name === "colorName" && mode === "create")
         next.colorCode = slugify(value);
-      }
       return next;
     });
   };
@@ -166,7 +238,7 @@ export default function ProductForm({ mode = "create", product = null }) {
       return;
     }
     if (!form.imgFront.trim() && !form.imgSide.trim() && !form.imgBack.trim()) {
-      toast.error("At least one image URL required");
+      toast.error("Upload at least one image");
       return;
     }
 
@@ -197,58 +269,26 @@ export default function ProductForm({ mode = "create", product = null }) {
         <h2 className="text-sm font-semibold text-[#C9B896]">Basic info</h2>
         <div>
           <label className={label}>Name *</label>
-          <input
-            name="name"
-            value={form.name}
-            onChange={onChange}
-            required
-            className={input}
-            placeholder="Classic Nida Burkha"
-          />
+          <input name="name" value={form.name} onChange={onChange} required className={input} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={label}>Slug *</label>
-            <input
-              name="slug"
-              value={form.slug}
-              onChange={onChange}
-              required
-              className={input}
-              placeholder="classic-nida-burkha"
-            />
+            <input name="slug" value={form.slug} onChange={onChange} required className={input} />
           </div>
           <div>
             <label className={label}>Product code</label>
-            <input
-              name="productCode"
-              value={form.productCode}
-              onChange={onChange}
-              className={input}
-              placeholder="FBH-26001"
-            />
+            <input name="productCode" value={form.productCode} onChange={onChange} className={input} />
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={label}>Subcategory</label>
-            <input
-              name="subcategory"
-              value={form.subcategory}
-              onChange={onChange}
-              className={input}
-              placeholder="full-cover"
-            />
+            <input name="subcategory" value={form.subcategory} onChange={onChange} className={input} />
           </div>
           <div>
             <label className={label}>Fabric</label>
-            <input
-              name="fabric"
-              value={form.fabric}
-              onChange={onChange}
-              className={input}
-              placeholder="Premium Nida"
-            />
+            <input name="fabric" value={form.fabric} onChange={onChange} className={input} />
           </div>
         </div>
         <div>
@@ -259,7 +299,6 @@ export default function ProductForm({ mode = "create", product = null }) {
             value={form.description}
             onChange={onChange}
             className={`${input} resize-none`}
-            placeholder="Product description…"
           />
         </div>
       </div>
@@ -270,34 +309,18 @@ export default function ProductForm({ mode = "create", product = null }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={label}>Regular price</label>
-            <input
-              name="regularPrice"
-              type="number"
-              min="0"
-              value={form.regularPrice}
-              onChange={onChange}
-              className={input}
-            />
+            <input name="regularPrice" type="number" min="0" value={form.regularPrice} onChange={onChange} className={input} />
           </div>
           <div>
             <label className={label}>Discount price</label>
-            <input
-              name="discountPrice"
-              type="number"
-              min="0"
-              value={form.discountPrice}
-              onChange={onChange}
-              className={input}
-            />
+            <input name="discountPrice" type="number" min="0" value={form.discountPrice} onChange={onChange} className={input} />
           </div>
         </div>
       </div>
 
-      {/* Length sizes */}
+      {/* Length */}
       <div className={section}>
-        <h2 className="text-sm font-semibold text-[#C9B896]">
-          Length sizes (inch)
-        </h2>
+        <h2 className="text-sm font-semibold text-[#C9B896]">Length sizes (inch)</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ["lengthM", "M"],
@@ -307,110 +330,65 @@ export default function ProductForm({ mode = "create", product = null }) {
           ].map(([name, lab]) => (
             <div key={name}>
               <label className={label}>{lab}</label>
-              <input
-                name={name}
-                type="number"
-                value={form[name]}
-                onChange={onChange}
-                className={input}
-              />
+              <input name={name} type="number" value={form[name]} onChange={onChange} className={input} />
             </div>
           ))}
         </div>
         <div>
           <label className={label}>Size guide note</label>
-          <input
-            name="sizeGuideNote"
-            value={form.sizeGuideNote}
-            onChange={onChange}
-            className={input}
-            placeholder="Optional note for customers"
-          />
+          <input name="sizeGuideNote" value={form.sizeGuideNote} onChange={onChange} className={input} />
         </div>
       </div>
 
-      {/* Color + images (single color — matches details page) */}
+      {/* Color + Cloudinary images */}
       <div className={section}>
-        <h2 className="text-sm font-semibold text-[#C9B896]">
-          Color & images
-        </h2>
+        <h2 className="text-sm font-semibold text-[#C9B896]">Color & images</h2>
         <p className="text-[11px] text-[#F5F0E6]/40">
-          Details page shows one product view set (front / side / back). Extra
-          colors = separate products.
+          Upload from phone/laptop gallery (Cloudinary) or paste a URL.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className={label}>Color name</label>
-            <input
-              name="colorName"
-              value={form.colorName}
-              onChange={onChange}
-              className={input}
-              placeholder="Navy Blue"
-            />
+            <input name="colorName" value={form.colorName} onChange={onChange} className={input} placeholder="Navy Blue" />
           </div>
           <div>
             <label className={label}>Color code</label>
-            <input
-              name="colorCode"
-              value={form.colorCode}
-              onChange={onChange}
-              className={input}
-              placeholder="navy-blue"
-            />
+            <input name="colorCode" value={form.colorCode} onChange={onChange} className={input} placeholder="navy-blue" />
           </div>
           <div>
             <label className={label}>Hex</label>
-            <input
-              name="colorHex"
-              value={form.colorHex}
-              onChange={onChange}
-              className={input}
-              placeholder="#0A1628"
-            />
+            <input name="colorHex" value={form.colorHex} onChange={onChange} className={input} />
           </div>
         </div>
         <div>
           <label className={label}>Total stock</label>
-          <input
-            name="stock"
-            type="number"
-            min="0"
-            value={form.stock}
-            onChange={onChange}
-            className={input}
-          />
+          <input name="stock" type="number" min="0" value={form.stock} onChange={onChange} className={input} />
         </div>
-        <div>
-          <label className={label}>Front image URL *</label>
-          <input
-            name="imgFront"
-            value={form.imgFront}
-            onChange={onChange}
-            className={input}
-            placeholder="https://…"
-          />
-        </div>
-        <div>
-          <label className={label}>Side image URL</label>
-          <input
-            name="imgSide"
-            value={form.imgSide}
-            onChange={onChange}
-            className={input}
-            placeholder="https://…"
-          />
-        </div>
-        <div>
-          <label className={label}>Back image URL</label>
-          <input
-            name="imgBack"
-            value={form.imgBack}
-            onChange={onChange}
-            className={input}
-            placeholder="https://…"
-          />
-        </div>
+
+        <ImageField
+          labelText="Front image *"
+          field="imgFront"
+          form={form}
+          setForm={setForm}
+          uploading={uploading}
+          setUploading={setUploading}
+        />
+        <ImageField
+          labelText="Side image"
+          field="imgSide"
+          form={form}
+          setForm={setForm}
+          uploading={uploading}
+          setUploading={setUploading}
+        />
+        <ImageField
+          labelText="Back image"
+          field="imgBack"
+          form={form}
+          setForm={setForm}
+          uploading={uploading}
+          setUploading={setUploading}
+        />
       </div>
 
       {/* Flags */}
@@ -440,14 +418,10 @@ export default function ProductForm({ mode = "create", product = null }) {
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !!uploading}
           className="rounded-xl bg-[#C9B896] px-6 py-2.5 text-sm font-semibold text-[#0A1628] disabled:opacity-60"
         >
-          {loading
-            ? "Saving…"
-            : mode === "edit"
-              ? "Update product"
-              : "Create product"}
+          {loading ? "Saving…" : mode === "edit" ? "Update product" : "Create product"}
         </button>
         <button
           type="button"

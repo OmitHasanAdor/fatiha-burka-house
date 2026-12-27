@@ -30,6 +30,7 @@ async function EditProductInner({ id }) {
         </h1>
         <p className="mt-1 text-sm text-[#F5F0E6]/50">{product.name}</p>
       </div>
+
       <ProductForm mode="edit" product={product} />
     </div>
   );
