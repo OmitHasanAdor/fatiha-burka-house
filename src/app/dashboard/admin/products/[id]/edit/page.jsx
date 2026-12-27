@@ -14,7 +14,6 @@ async function getProductById(id) {
 }
 
 async function EditProductInner({ id }) {
-  // cacheComponents: mark this render as request-time
   await connection();
 
   const product = await getProductById(id).catch(() => null);
@@ -46,16 +45,10 @@ function EditFallback() {
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  try {
-    const product = await getProductById(id);
-    return {
-      title: product
-        ? `Edit ${product.name} | Admin`
-        : "Edit product | Admin",
-    };
-  } catch {
-    return { title: "Edit product | Admin" };
-  }
+  const product = await getProductById(id).catch(() => null);
+  return {
+    title: product ? `Edit ${product.name} | Admin` : "Edit product | Admin",
+  };
 }
 
 export default async function EditProductPage({ params }) {
