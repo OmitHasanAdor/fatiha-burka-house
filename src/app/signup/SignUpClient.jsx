@@ -13,7 +13,7 @@ import {
   FiEye,
   FiEyeOff,
 } from "react-icons/fi";
-import { authClient } from "@/lib/auth-client"; // path adjust koro
+import { authClient } from "@/lib/auth-client";
 
 export default function SignUpClient() {
   const router = useRouter();
@@ -26,31 +26,64 @@ export default function SignUpClient() {
     setError("");
     setLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name");
-    const email = formData.get("email");
-    const phone = formData.get("phone");
-    const password = formData.get("password");
+    try {
+      const formData = new FormData(e.currentTarget);
+      const name = String(formData.get("name") || "").trim();
+      const email = String(formData.get("email") || "").trim();
+      const phone = String(formData.get("phone") || "").trim();
+      const password = String(formData.get("password") || "");
 
-    const { error: authError } = await authClient.signUp.email({
-      name,
-      email,
-      password,
-      phone, // additionalFields.phone
-    });
+      if (!name || !email || !password) {
+        toast.error("Name, email and password required");
+        setLoading(false);
+        return;
+      }
+      if (password.length < 8) {
+        toast.error("Password must be at least 8 characters");
+        setLoading(false);
+        return;
+      }
 
-    setLoading(false);
+      // Better Auth — only send fields your auth config allows
+      const payload = {
+        name,
+        email,
+        password,
+      };
 
-    if (authError) {
-      const msg = authError.message || "Sign up failed";
+      // phone jodi auth additionalFields e thake
+      if (phone) {
+        payload.phone = phone;
+      }
+
+      const result = await authClient.signUp.email(payload);
+
+      // Different better-auth versions return slightly different shapes
+      const authError = result?.error;
+
+      if (authError) {
+        const msg =
+          authError.message ||
+          authError.statusText ||
+          "Sign up failed";
+        console.error("Sign up error:", authError);
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      toast.success("Account created");
+      // Auto session hole home; na hole signin
+      router.push("/signin");
+      router.refresh();
+    } catch (err) {
+      console.error("Sign up exception:", err);
+      const msg = err?.message || "Sign up failed";
       setError(msg);
       toast.error(msg);
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    toast.success("Account created successfully");
-    router.push("/");
-    router.refresh();
   };
 
   const inputClass =
@@ -68,7 +101,6 @@ export default function SignUpClient() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="w-full max-w-md"
         >
-          {/* Header */}
           <div className="mb-8 text-center">
             <Link href="/" className="inline-block">
               <h1 className="font-serif text-3xl tracking-wider text-[#F5F0E6] sm:text-4xl">
@@ -86,7 +118,6 @@ export default function SignUpClient() {
             </p>
           </div>
 
-          {/* Card */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -95,13 +126,9 @@ export default function SignUpClient() {
           >
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <motion.p
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-2.5 text-sm text-red-400"
-                >
+                <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-400">
                   {error}
-                </motion.p>
+                </p>
               )}
 
               <div>
@@ -109,7 +136,7 @@ export default function SignUpClient() {
                   Full Name
                 </label>
                 <div className="relative">
-                  <FiUser className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+                  <FiUser className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
                   <input
                     type="text"
                     name="name"
@@ -127,7 +154,7 @@ export default function SignUpClient() {
                   Email
                 </label>
                 <div className="relative">
-                  <FiMail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+                  <FiMail className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
                   <input
                     type="email"
                     name="email"
@@ -144,11 +171,10 @@ export default function SignUpClient() {
                   Phone Number
                 </label>
                 <div className="relative">
-                  <FiPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+                  <FiPhone className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
                   <input
                     type="tel"
                     name="phone"
-                    required
                     autoComplete="tel"
                     placeholder="01XXXXXXXXX"
                     className={inputClass}
@@ -161,7 +187,7 @@ export default function SignUpClient() {
                   Password
                 </label>
                 <div className="relative">
-                  <FiLock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+                  <FiLock className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
@@ -174,7 +200,7 @@ export default function SignUpClient() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#C9B896] hover:text-[#F5F0E6] transition"
+                    className="absolute top-1/2 right-3.5 -translate-y-1/2 text-[#C9B896] transition hover:text-[#F5F0E6]"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
@@ -209,7 +235,7 @@ export default function SignUpClient() {
           </motion.div>
 
           <p className="mt-6 text-center text-xs text-[#F5F0E6]/35">
-            <Link href="/" className="hover:text-[#C9B896] transition">
+            <Link href="/" className="transition hover:text-[#C9B896]">
               ← Back to home
             </Link>
           </p>

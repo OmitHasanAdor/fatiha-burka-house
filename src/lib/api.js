@@ -148,3 +148,10 @@ export async function getAdminStats() {
     cache: "no-store",
   });
 }
+
+export async function getCustomers(params = {}) {
+  const q = new URLSearchParams();
+  if (params.limit) q.set("limit", String(params.limit));
+  const qs = q.toString();
+  return request(`/customers${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+}
